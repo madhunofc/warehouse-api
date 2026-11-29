@@ -3,6 +3,8 @@ from rest_framework.permissions import BasePermission
 from .models import Role
 
 
+# FEATURE: Role-based access - builds a permission that only lets the listed roles through.
+# The three ready-made ones below are attached to views, so rules live in one place.
 def role_required(*roles):
     """Backend authorization: authenticated user must hold one of `roles`."""
 

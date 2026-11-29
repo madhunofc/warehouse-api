@@ -25,6 +25,9 @@ def user_payload(user):
 # ---- auth -----------------------------------------------------------------
 
 class LoginView(APIView):
+    # FEATURE: Authentication - checks username/password and returns a token.
+    # Wrong user, wrong password and disabled account all give the same message so accounts can't be probed.
+    # Rate-limited by the "login" throttle scope.
     permission_classes = [AllowAny]
     authentication_classes = []
     throttle_classes = [ScopedRateThrottle]
@@ -42,12 +45,16 @@ class LoginView(APIView):
 
 
 class LogoutView(APIView):
+    # FEATURE: Authentication - logout deletes the caller's token so it stops working immediately.
+    # The UI also forgets the token locally.
     def post(self, request):
         Token.objects.filter(user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MeView(APIView):
+    # FEATURE: Authentication - returns the current user and role.
+    # The UI calls this on page load to restore a session and to learn which pages to show.
     def get(self, request):
         return Response(user_payload(request.user))
 
@@ -55,6 +62,8 @@ class MeView(APIView):
 # ---- warehouse ------------------------------------------------------------
 
 class MapView(APIView):
+    # FEATURE: Warehouse map - returns all 25 cells with pallet details and counts in one response.
+    # Open to every logged-in role; the UI polls it every 3 s to stay in sync.
     """Whole floor in one response; the UI polls this."""
 
     def get(self, request):
@@ -66,6 +75,8 @@ class MapView(APIView):
 
 
 class LoadView(APIView):
+    # FEATURE: Load pallet - validates input, then services.load_pallet does the atomic load.
+    # Technician/admin only; business-rule failures come back as 409 with a code.
     permission_classes = [CanOperateStock]
 
     def post(self, request):
@@ -76,6 +87,8 @@ class LoadView(APIView):
 
 
 class UnloadView(APIView):
+    # FEATURE: Unload - takes the pallet at a location back to A1 and out of stock (services.unload_location).
+    # Technician/admin only.
     permission_classes = [CanOperateStock]
 
     def post(self, request, code):
@@ -85,6 +98,8 @@ class UnloadView(APIView):
 
 
 class ShuttleView(APIView):
+    # FEATURE: Shuttle status - read-only identifier, status and battery from the database.
+    # Open to every logged-in role.
     def get(self, request):
         shuttle = Shuttle.objects.order_by("id").first()
         if shuttle is None:
@@ -93,6 +108,8 @@ class ShuttleView(APIView):
 
 
 class DashboardView(APIView):
+    # FEATURE: Auditor dashboard - counts, 7-day occupancy history, pallets in stock and recent activity.
+    # Auditor/admin only; read-only.
     permission_classes = [CanViewDashboard]
 
     def get(self, request):
@@ -116,6 +133,8 @@ class DashboardView(APIView):
 # ---- user administration --------------------------------------------------
 
 class UserListView(APIView):
+    # FEATURE: User administration (list/create) - admin only.
+    # New users can only be auditors or technicians; password rules are in serializers.py.
     permission_classes = [IsAdmin]
 
     def get(self, request):
@@ -130,6 +149,8 @@ class UserListView(APIView):
 
 
 class UserDetailView(APIView):
+    # FEATURE: User administration (change role, reset password, disable, remove) - admin only.
+    # Admin accounts and your own account are protected; any change revokes that user's token.
     permission_classes = [IsAdmin]
 
     def _get(self, pk):

@@ -13,6 +13,7 @@ class Role(models.TextChoices):
     TECHNICIAN = "technician", "Technician"
 
 
+# FEATURE: Users and roles - Django user plus a role (admin/auditor/technician) used by permissions.py.
 class User(AbstractUser):
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.AUDITOR)
 
@@ -21,6 +22,7 @@ class User(AbstractUser):
     REQUIRED_FIELDS = []  # email stays on the model (unused) so create_user() works
 
 
+# FEATURE: Grid locations - the 25 cells A1-E5; A1 is flagged as the transfer point.
 class Location(models.Model):
     """One cell of the 5x5 grid. A1 is the transfer point; the other 24 are storage."""
 
@@ -36,6 +38,7 @@ class Location(models.Model):
         return self.code
 
 
+# FEATURE: Pallets - one row per pallet ever loaded; in stock while unloaded_at is empty.
 class Pallet(models.Model):
     """A pallet record. In stock while `unloaded_at` is NULL (and `location` is set).
 
@@ -68,6 +71,7 @@ class Pallet(models.Model):
         ]
 
 
+# FEATURE: Audit trail - append-only record of every load/unload, with the username kept as text.
 class Movement(models.Model):
     """Append-only audit trail of load/unload operations."""
 
@@ -88,6 +92,7 @@ class Movement(models.Model):
         ordering = ["-created_at", "-id"]
 
 
+# FEATURE: Shuttle status - the single shuttle's identifier, status and battery shown on the Shuttle page.
 class Shuttle(models.Model):
     identifier = models.CharField(max_length=32, unique=True)
     status = models.CharField(max_length=20, default="Idle")
@@ -95,6 +100,7 @@ class Shuttle(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+# FEATURE: Occupancy history - one row per UTC day with occupied/free counts for the dashboard chart.
 class OccupancySnapshot(models.Model):
     """Occupancy as of the end of a UTC day (for today: the latest value so far)."""
 

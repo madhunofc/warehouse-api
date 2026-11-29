@@ -10,6 +10,7 @@ from .models import COLUMNS, ROWS, TRANSFER_POINT, Location, Movement, Occupancy
 STORAGE_TOTAL = len(COLUMNS) * len(ROWS) - 1  # 24
 
 
+# FEATURE: Grid setup - creates the 25 cells (A1 = transfer point) once; safe to run repeatedly.
 def ensure_locations():
     """Idempotently create the 25 grid cells."""
     for row in ROWS:
@@ -29,6 +30,8 @@ def current_counts():
     return {"total_storage": STORAGE_TOTAL, "occupied": occupied, "free": STORAGE_TOTAL - occupied}
 
 
+# FEATURE: Occupancy history (write side) - after every load/unload, saves today's counts so the day's last
+# value is its end-of-day figure.
 def record_snapshot():
     """Upsert today's row with the live counts (called after every stock operation)."""
     c = current_counts()
@@ -37,6 +40,8 @@ def record_snapshot():
     )
 
 
+# FEATURE: Occupancy history (read side) - builds the last 7 UTC days for the dashboard chart;
+# today is live, quiet days repeat the previous value.
 def occupancy_history(days=7):
     """Last `days` UTC days, oldest first. Today is always the live value.
 
@@ -65,6 +70,8 @@ def occupancy_history(days=7):
     return out
 
 
+# FEATURE: Load pallet - one atomic step: checks the cell is a free storage cell and the pallet/barcode are
+# not already in stock, then saves the pallet, audit entry and snapshot together (all or nothing).
 def load_pallet(user, data):
     """Palletize at A1 and shuttle to `data['location']` in one atomic step."""
     code = data["location"]
@@ -106,6 +113,8 @@ def load_pallet(user, data):
     return pallet
 
 
+# FEATURE: Unload - one atomic step: marks the pallet as left, clears the cell and records the movement
+# and snapshot. Fails with 409 if the cell is empty or is A1.
 def unload_location(user, code):
     """Return the pallet at `code` to A1; it leaves warehouse stock."""
     with transaction.atomic():

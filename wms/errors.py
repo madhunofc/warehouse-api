@@ -10,6 +10,8 @@ class WarehouseError(APIException):
         super().__init__(detail=message, code=code)
 
 
+# FEATURE: Consistent errors - turns every failure into {detail, code, errors?} so the UI can show
+# field-level messages and react to a stable code instead of parsing text.
 def exception_handler(exc, context):
     """Every error is {"detail": str, "code": str, "errors"?: {field: [msgs]}}."""
     response = drf_handler(exc, context)
